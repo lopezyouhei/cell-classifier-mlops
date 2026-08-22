@@ -1,0 +1,77 @@
+name: Promote Model
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Model version to promote'
+        required: true
+        type: string
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    name: Promote and verify
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - run: uv sync --frozen --extra cpu --group dev
+
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Verify version exists
+        run: |
+          az extension add --name ml
+          az ml model show --name blood-cell-classifier --version ${{ inputs.version }} \
+            --workspace-name mlw-cellclassifier-dev -g rg-cellclassifier-dev-gwc \
+            --query name -o tsv
+
+      - name: Record current model version
+        id: current
+        run: |
+          FQDN=$(az containerapp show -n ca-cellclassifier -g rg-cellclassifier-dev-gwc \
+            --query properties.configuration.ingress.fqdn -o tsv)
+          echo "fqdn=$FQDN" >> $GITHUB_OUTPUT
+          PREV=$(curl -fsS "https://$FQDN/version" | python -c "import sys,json; print(json.load(sys.stdin)['model_version'])")
+          echo "version=$PREV" >> $GITHUB_OUTPUT
+          echo "currently serving model version $PREV"
+
+      - name: Promote
+        run: |
+          az containerapp update -n ca-cellclassifier -g rg-cellclassifier-dev-gwc \
+            --set-env-vars MODEL_VERSION=${{ inputs.version }}
+
+      - name: Verify
+        run: |
+          uv run python scripts/smoke_predict.py \
+            --url "https://${{ steps.current.outputs.fqdn }}" \
+            --expected-model-version "${{ inputs.version }}"
+
+      - name: Rollback on failure
+        if: failure() && steps.current.outputs.version != ''
+        run: |
+          echo "promotion failed, restoring model version ${{ steps.current.outputs.version }}"
+          az containerapp update -n ca-cellclassifier -g rg-cellclassifier-dev-gwc \
+            --set-env-vars MODEL_VERSION=${{ steps.current.outputs.version }}
+          uv run python scripts/smoke_predict.py \
+            --url "https://${{ steps.current.outputs.fqdn }}" \
+            --expected-model-version "${{ steps.current.outputs.version }}" || \
+            echo "::error::rollback did not restore a healthy service"
+          exit 1
