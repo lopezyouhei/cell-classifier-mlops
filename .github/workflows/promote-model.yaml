@@ -58,17 +58,6 @@ jobs:
           az containerapp update -n ca-cellclassifier -g rg-cellclassifier-dev-gwc \
             --set-env-vars MODEL_VERSION=${{ inputs.version }}
 
-      - name: Wait for new revision
-        run: |
-          for i in $(seq 1 40); do
-            LATEST=$(az containerapp show -n ca-cellclassifier -g rg-cellclassifier-dev-gwc --query properties.latestRevisionName -o tsv)
-            READY=$(az containerapp show -n ca-cellclassifier -g rg-cellclassifier-dev-gwc --query properties.latestReadyRevisionName -o tsv)
-            echo "latest=$LATEST ready=$READY"
-            [ "$LATEST" = "$READY" ] && exit 0
-            sleep 10
-          done
-          echo "revision didn't work"; exit 1
-
       - name: Verify
         run: |
           uv run python scripts/smoke_predict.py \

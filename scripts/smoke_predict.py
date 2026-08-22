@@ -25,10 +25,22 @@ def fail(message: str) -> None:
 
 # check if service is up, with timeout due to cold start possibility
 deadline = time.time() + args.timeout
+version = None
 while time.time() < deadline:
     try:
-        if requests.get(f"{base}/health", timeout=10).status_code == 200:
-            break
+        r = requests.get(f"{base}/version", timeout=10)
+        if r.status_code == 200:
+            version = r.json()
+            if version.get("stub_mode"):
+                pass
+            elif args.expected_sha and version.get("git_sha") != args.expected_sha:
+                pass
+            elif args.expected_model_version and str(version.get("model_version")) != str(
+                args.expected_model_version
+            ):
+                pass
+            else:
+                break
     except requests.RequestException:
         pass
     time.sleep(5)
