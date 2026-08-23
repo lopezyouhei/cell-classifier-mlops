@@ -60,12 +60,14 @@ jobs:
           PREV=$(az containerapp show -n ca-cellclassifier -g rg-cellclassifier-dev-gwc \
             --query properties.latestReadyRevisionName -o tsv)
           echo "revision=$PREV" >> $GITHUB_OUTPUT
-          echo "rollback target: $PREV"
+          FQDN=$(az containerapp show -n ca-cellclassifier -g rg-cellclassifier-dev-gwc --query properties.configuration.ingress.fqdn -o tsv)
+          PREV_SHA=$(curl -fsS "https://$FQDN/version" | python -c "import sys,json; print(json.load(sys.stdin)['git_sha'])")
+          echo "sha=$PREV_SHA" >> $GITHUB_OUTPUT
 
       - name: Deploy
         run: |
           az containerapp update -n ca-cellclassifier -g rg-cellclassifier-dev-gwc \
-          --image ghcr.io/${{ github.repository_owner }}/cell-classifier-mlops:${{ steps.meta.outputs.sha }}
+            --image ghcr.io/${{ github.repository_owner }}/cell-classifier-mlops:${{ steps.meta.outputs.sha }}
 
       - uses: astral-sh/setup-uv@v3
         with:
@@ -91,6 +93,7 @@ jobs:
             --from-revision ${{ steps.current.outputs.revision }}
           FQDN=$(az containerapp show -n ca-cellclassifier -g rg-cellclassifier-dev-gwc \
             --query properties.configuration.ingress.fqdn -o tsv)
-          uv run python scripts/smoke_predict.py --url "https://$FQDN" || \
+          uv run python scripts/smoke_predict.py --url "https://$FQDN" \
+            --expected-sha "${{ steps.current.outputs.sha }}" || \
             echo "::error::rollback did not restore a healthy service"
           exit 1
