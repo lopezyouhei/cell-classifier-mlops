@@ -1,7 +1,7 @@
 # cell-classifier-mlops
 Reproducible training-to-serving pipeline for imbalanced biomedical image classification.
 
-A frozen ViT backbone with a trained classification head on BloodMNIST (8 classes of blood-cell microscopy, imbalanced). The model tracked and versioned in an Azure Machine Learning workspace through the MLflow API, served using FastAPI container on Azure Container Apps, and resolved from the model registry at startup. This structure ensures that promoting or rolling back a model doesn't require an image rebuild. 
+A frozen ViT backbone with a trained classification head on BloodMNIST (8 classes of blood-cell microscopy, imbalanced). The model is tracked and versioned in an Azure Machine Learning workspace through the MLflow API, served using a FastAPI container on Azure Container Apps, and resolved from the model registry at startup. This structure ensures that promoting or rolling back a model doesn't require an image rebuild. Every deployment goes through a smoke test, which if it fails, triggers a rollback to healthy image.
 
 Test macro-F1 is 0.973 (val: 0.977), and the CI quality gate is set at 0.96. The quality gate is set high enough to catch genuine regressions and loose enough to compensate for numeric differences between machines.
 
@@ -9,7 +9,7 @@ Live at: https://ca-cellclassifier.happybeach-6e00f3cd.germanywestcentral.azurec
 
 The service scales to zero when idle, so the first request after a quiet period will take 30-60 seconds to cold-start.
 
-> **Status: M3 complete** The CI pipeline is integrated with 3 jobs: checks, changes, and smoke-train, triggered on every push or pull-request on main. Checks is for lint, type, format and tests. Changes to see if any pipeline-critical files have been modified. Smoke-train for evaluating that the model still passes the quality gate, and runs when checks is done and if changes returns true. 
+> **Status: M4 complete** Code and model releases are separate automated workflows, each with deployment verification and rollback.  
 
 ## Roadmap
 
@@ -19,8 +19,8 @@ The service scales to zero when idle, so the first request after a quiet period 
 | **M1** | DVC pipeline: prepare → embed → train → evaluate, tracked in MLflow | done |
 | **M2** | Registry-driven serving, managed identity, proven rollback | done |
 | **M3** | CI: lint, type check, tests, macro-F1 quality gate, smoke tests | done |
-| **M4** | CD: build, deploy, post-deploy smoke tests, auto rollback | next |
-| **M5** | Structured logging, `/metrics`, drift check, operations docs | planned |
+| **M4** | CD: build, deploy, post-deploy smoke tests, auto rollback | done |
+| **M5** | Structured logging, `/metrics`, drift check, operations docs | next |
 
 
 ## Results
@@ -45,9 +45,28 @@ prepare -> embed (cached) -> train head -> evaluate + quality gate
 | Dataset and embedding cache | DVC on the workspace's blob storage |
 | Container image | Azure Container Apps, scale-to-zero |
 | Authentication | System-assigned managed identity, no stored credentials |
+| CI/CD | GitHub Actions, Azure OIDC authentication |
 
 
 Training registers a new version on every run. Deciding which version is served is a separate, deliberate step. This makes rollbacks an alias change rather than a redeployment. 
+
+
+## Release Pipeline
+
+Following the architecture design to decouple model and builds, the CI/CD pipeline follows the same pattern. 
+
+| Job | Changes | Verifies |
+| CI  | N/A     |lint, format, type, tests, macro-F1 quality gate check |
+| CD  | build image | expected commit and correct prediction |
+| Promote Model | MODEL_VERSION | version exists in registry and that the live service reports it | 
+
+
+## Continuous Integration
+| Job | Task | Needs |
+| --- | ---  | ---   |
+| checks | Checks lint, format, type and tests. | N/A |
+| changes | Evaluates if training pipeline files have been modified. | N/A|
+| smoke-train | Runs training pipeline to evaluate if quality gate is still met. Saves artifacts. | checks and changes |
 
 ## Getting started
 
@@ -75,13 +94,15 @@ uv run dvc repro
 ```
 
 
-Checks:
+Checks (same commands run in CI):
 
 ```bash
 uv run ruff check .
 uv run mypy src
 uv run pytest
 ```
+
+Deployment is run through CD. This ensures that each build is verified before deployment, and if a build fails a rollback to a healthier version is done automatically.
 
 ## Decisions highlights
 
@@ -103,12 +124,6 @@ uv run pytest
 
 **Why CI writes to throwaway registry** In smoke-train the same pipeline that is used for training is invoked. Without pointing MLFLOW_TRACKING_URI to a throwaway registry, the Azure registry will be polluted with every PR or push to main.
 
-## Continuous Integration
-| Job | Task | Needs |
-| --- | ---  | ---   |
-| checks | Checks lint, format, type and tests. | N/A |
-| changes | Evaluates if training pipeline files have been modified. | N/A|
-| smoke-train | Runs training pipeline to evaluate if quality gate is still met. Saves artifacts. | checks and changes |
 
 [`PR #7`](https://github.com/lopezyouhei/cell-classifier-mlops/actions/runs/31529322291) proves how a fatal change triggers an error in the CI pipeline. 
 
