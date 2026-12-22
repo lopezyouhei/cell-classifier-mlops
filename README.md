@@ -7,7 +7,7 @@ Test macro-F1 is 0.973 (val: 0.977), and the CI quality gate is set at 0.96. The
 
 > **Status: Service running, M5 on-hold**  
 
-Live at: https://ca-cellclassifier.happybeach-6e00f3cd.germanywestcentral.azurecontainerapps.io — [`/health`](https://ca-cellclassifier.happybeach-6e00f3cd.germanywestcentral.azurecontainerapps.io/health) · [`/version`](https://ca-cellclassifier.happybeach-6e00f3cd.germanywestcentral.azurecontainerapps.io/version) · [`/predict`](https://ca-cellclassifier.happybeach-6e00f3cd.germanywestcentral.azurecontainerapps.io/predict) · [`/docs`](https://ca-cellclassifier.happybeach-6e00f3cd.germanywestcentral.azurecontainerapps.io/docs)
+Live at: https://ca-cellclassifier.happydune-f9124c8d.germanywestcentral.azurecontainerapps.io — [`/health`](https://ca-cellclassifier.happydune-f9124c8d.germanywestcentral.azurecontainerapps.io/health) · [`/version`](https://ca-cellclassifier.happydune-f9124c8d.germanywestcentral.azurecontainerapps.io/version) · [`/predict`](https://ca-cellclassifier.happydune-f9124c8d.germanywestcentral.azurecontainerapps.io/predict) · [`/docs`](https://ca-cellclassifier.happydune-f9124c8d.germanywestcentral.azurecontainerapps.io/docs)
 
 The service scales to zero when idle, so the first request after a quiet period will take 30-60 seconds to cold-start.
 
@@ -17,14 +17,14 @@ The service scales to zero when idle, so the first request after a quiet period 
 
 ```bash
 # version that is being served
-curl https://ca-cellclassifier.happybeach-6e00f3cd.germanywestcentral.azurecontainerapps.io/version
+curl https://ca-cellclassifier.happydune-f9124c8d.germanywestcentral.azurecontainerapps.io/version
 
 # classify a blood-cell image --> label
-curl -X POST https://ca-cellclassifier.happybeach-6e00f3cd.germanywestcentral.azurecontainerapps.io/predict \
+curl -X POST https://ca-cellclassifier.happydune-f9124c8d.germanywestcentral.azurecontainerapps.io/predict \
   -F "file=@tests/fixtures/sample.png"
 ```
 
-Or open [`/docs`](https://ca-cellclassifier.happybeach-6e00f3cd.germanywestcentral.azurecontainerapps.io/docs) to upload an image interactively.
+Or open [`/docs`](https://ca-cellclassifier.happydune-f9124c8d.germanywestcentral.azurecontainerapps.io/docs) to upload an image interactively.
 
 Upload any RGB image. The model expects 224×224, but can accept other sizes as well.
 `tests/fixtures/sample.png` in the repo is a known test case (expected label: class 3, immature granulocytes).
