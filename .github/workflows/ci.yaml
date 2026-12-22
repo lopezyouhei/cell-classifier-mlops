@@ -68,6 +68,7 @@ jobs:
       contents: read
     env:
       MLFLOW_TRACKING_URI: sqlite:///mlflow-ci.db
+      UV_NO_SYNC: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v3
@@ -85,7 +86,9 @@ jobs:
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       
       - name: Pull cached embeddings
-        run: uv run dvc pull artifacts/embeddings artifacts/class_weights.npy artifacts/splits.json
+        run: |
+          uv run dvc remote modify --local azblob exclude_managed_identity_credential true
+          uv run dvc pull artifacts/embeddings artifacts/class_weights.npy artifacts/splits.json
       
       - name: Train head
         run: uv run python -m src.train --config configs/train.yaml
