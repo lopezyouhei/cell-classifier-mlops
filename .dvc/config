@@ -2,4 +2,4 @@
     remote = azblob
 ['remote "azblob"']
     url = azure://dvc/cache
-    account_name = mlwcellcstoragec91f2f746
+    account_name = mlwcellcstorage80557db6f

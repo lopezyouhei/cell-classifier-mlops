@@ -5,8 +5,8 @@ stages:
     deps:
     - path: src/data.py
       hash: md5
-      md5: a0f94d6b4c1c954a10437b82989e376f
-      size: 1872
+      md5: 30bff3fba138a06ccedc9fc0bcab5496
+      size: 2233
     params:
       configs/train.yaml:
         data:
@@ -31,8 +31,8 @@ stages:
       size: 568
     - path: src/embed.py
       hash: md5
-      md5: d3bd40568e8f06255473c76a7eda558e
-      size: 2194
+      md5: a39634c8667a7353e75b368eda259f85
+      size: 2124
     params:
       configs/train.yaml:
         backbone:
@@ -60,17 +60,17 @@ stages:
       size: 160
     - path: artifacts/embeddings
       hash: md5
-      md5: f62c4905363f85b3608283f051fc4f14.dir
-      size: 24355374
+      md5: 503c21d7999b1a89cc2c89eca0a6fe1f.dir
+      size: 24394796
       nfiles: 3
     - path: src/model.py
       hash: md5
-      md5: 1b367da2d22b0837fe1ed5c94bb3c591
-      size: 878
+      md5: 56a4951c596934466504b989bb2a15b9
+      size: 850
     - path: src/train.py
       hash: md5
-      md5: 6da70e00525522810b4723197e5ba1db
-      size: 3568
+      md5: 9bf53a9c5cb957fad1a37c2dd1235e89
+      size: 3466
     params:
       configs/train.yaml:
         head:
@@ -92,7 +92,7 @@ stages:
     outs:
     - path: artifacts/head.pt
       hash: md5
-      md5: cddb8792bbfa0e2e6eacbc59a2556cdd
+      md5: 4886c2d7f61e681a4923e6fb215d0a5e
       size: 14093
   evaluate:
     cmd: python -m src.evaluate --config configs/train.yaml
@@ -104,18 +104,18 @@ stages:
       nfiles: 3
     - path: artifacts/head.pt
       hash: md5
-      md5: 58780deb5c2fda08b5526f550cdc760c
+      md5: 4886c2d7f61e681a4923e6fb215d0a5e
       size: 14093
     - path: src/evaluate.py
       hash: md5
-      md5: 8ac2aff7bfc190811b7defcb9af8a463
-      size: 2378
+      md5: 01dbfe46492d0c987fe8bd35bea5bf57
+      size: 2308
     outs:
     - path: artifacts/confusion_matrix.png
       hash: md5
-      md5: 4c5cefc9f79f6f1332b47c880e0560b3
-      size: 62587
+      md5: 3085c2b382a8582a548bc95dd5cd9d4b
+      size: 70919
     - path: artifacts/metrics.json
       hash: md5
-      md5: c7c29925f0489bca419c3642ca7ba8b5
-      size: 471
+      md5: 865783e660d1e5919356eaacc2533775
+      size: 458
